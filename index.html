@@ -69,6 +69,7 @@ h1{font-size:22px;font-weight:700;margin:4px 0 20px;color:var(--teal-t)}
 .inp{flex:1;min-width:0;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-size:16px;background:#fff;color:var(--text)}
 .inp:focus{outline:none;border-color:var(--teal)}
 .cnt{font-size:13px;color:var(--pink-t);white-space:nowrap}
+.quit-btn{margin-left:8px;border:none;background:#E4E8E8;color:#4a5a5c;font:inherit;font-size:.85em;cursor:pointer;padding:4px 10px;border-radius:10px}.quit-btn:hover{background:#D6DCDC}
 </style>
 </head>
 <body>
@@ -134,7 +135,7 @@ h1{font-size:22px;font-weight:700;margin:4px 0 20px;color:var(--teal-t)}
 </section>
 
 <section id="quiz" class="hide">
-  <div class="top"><span id="progressText"></span><span id="scoreText"></span></div>
+  <div class="top"><span id="progressText"></span><span><span id="scoreText"></span><button id="quitBtn" class="quit-btn" type="button">✕ 退出</button></span></div>
   <div class="bar"><div id="progressBar"></div></div>
   <div class="card" id="qCard"></div>
 </section>
@@ -157,7 +158,8 @@ h1{font-size:22px;font-weight:700;margin:4px 0 20px;color:var(--teal-t)}
 </div>
 <script>
 const NUM={'1':'一','2':'二','3':'三'};
-const examName=v=>v==='all'?'全部':v.replace(/^(B\d+)-(\d)$/,(m,b,n)=>`${b}第${NUM[n]||n}次段考`);
+const examLabel=n=>n==='0'?'始業考':`第${NUM[n]||n}次段考`;
+const examName=v=>v==='all'?'全部':v.replace(/^(B\d+)-(\d)$/,(m,b,n)=>b+examLabel(n));
 const TYPES=[{v:'e2c',t:'英→中 選擇'},{v:'c2e',t:'中→英 選擇'},{v:'spell',t:'拼字填空'}];
 const SHEET_URL='https://script.google.com/macros/s/AKfycbwISTqol_nMz_8aupP5VoZggRTcfhTomHBN6j6kDr9_fVgG9McHuO5wtwtus9gZpDIL/exec';
 const QUIZ_SIZE=10;
@@ -192,7 +194,8 @@ function parseCSV(t){
 }
 function examKey(s){
   s=String(s).toUpperCase();
-  const b=s.match(/B\s*(\d+)/),m=s.replace(/B\s*\d+/,'').match(/[1-3一二三]/);
+  if(/始業/.test(s)){const b0=s.match(/B\s*(\d+)/);return 'B'+(b0?b0[1]:'1')+'-0'}
+  const b=s.match(/B\s*(\d+)/),m=s.replace(/B\s*\d+/,'').match(/[0-3一二三]/);
   if(!m)return '';
   return 'B'+(b?b[1]:'1')+'-'+({'一':'1','二':'2','三':'3'}[m[0]]||m[0]);
 }
@@ -227,7 +230,7 @@ const bookOf=e=>e.split('-')[0];
 const numSort=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
 function chip(el,text,on,off,fn){const b=document.createElement('button');b.className='chip'+(on?' on':'')+(off?' off':'');b.textContent=text;
   b.onclick=()=>{if(off){$('setupErr').textContent=`${text} 還沒有單字。`;return}$('setupErr').textContent='';fn()};el.appendChild(b)}
-function defaultExam(book){return [...new Set(WORDS.filter(w=>bookOf(w.exam)===book).map(w=>w.exam))].sort(numSort).pop()}
+function defaultExam(book){return null}
 function renderRange(){
   const books=[...new Set(WORDS.map(w=>bookOf(w.exam)))].sort(numSort);
   const bc=$('bookChips');bc.innerHTML='';bc.classList.toggle('hide',books.length<2);
@@ -235,13 +238,13 @@ function renderRange(){
   const inBook=WORDS.filter(w=>bookOf(w.exam)===settings.book);
   const exams=new Set(inBook.map(w=>w.exam));
   const ec=$('examChips');ec.innerHTML='';
-  ['1','2','3'].forEach(n=>{const k=`${settings.book}-${n}`;
-    chip(ec,`第${NUM[n]}次段考`,settings.kind==='exam'&&settings.exam===k,!exams.has(k),()=>{settings.kind='exam';settings.exam=k;settings.lessons=new Set();renderRange()})});
-  const avail=[...new Set(inBook.filter(w=>w.src==='課本'&&w.lesson).map(w=>w.lesson))].sort(numSort);
-  const all=[...new Set(['L1','L2','L3','L4','L5','L6','L7','L8','L9'].concat(avail))].sort(numSort);
+  ['0','1','2','3'].forEach(n=>{const k=`${settings.book}-${n}`;
+    chip(ec,examLabel(n),settings.kind==='exam'&&settings.exam===k,!exams.has(k),()=>{settings.kind='exam';settings.exam=k;settings.lessons=new Set();renderRange()})});
+  const avail=[...new Set(inBook.filter(w=>w.src==='課本'&&/^L\d+$/.test(w.lesson)).map(w=>w.lesson))].sort(numSort);
+  const all=['L1','L2','L3','L4','L5','L6','L7','L8','L9'];
   const lc=$('lessonChips');lc.innerHTML='';
   const allOn=settings.kind==='lessons'&&avail.length&&avail.every(l=>settings.lessons.has(l));
-  chip(lc,`${all[0]}–${all[all.length-1]} 全部`,allOn,!avail.length,()=>{
+  chip(lc,`${all[0]}–${all[all.length-1]}`,allOn,!avail.length,()=>{
     if(allOn){settings.kind='exam';settings.exam=defaultExam(settings.book);settings.lessons=new Set()}
     else{settings.kind='lessons';settings.lessons=new Set(avail)}renderRange()});
   all.forEach(l=>chip(lc,l,settings.kind==='lessons'&&settings.lessons.has(l),!avail.includes(l),()=>{
@@ -253,8 +256,8 @@ function renderRange(){
 function rangeName(){
   if(settings.kind==='exam')return examName(settings.exam);
   const ls=[...settings.lessons].sort(numSort);
-  const avail=[...new Set(WORDS.filter(w=>bookOf(w.exam)===settings.book&&w.src==='課本'&&w.lesson).map(w=>w.lesson))];
-  return ls.length>1&&avail.every(l=>settings.lessons.has(l))?`${settings.book} 課本全部`:`${settings.book} 課本 ${ls.join('、')}`;
+  const avail=[...new Set(WORDS.filter(w=>bookOf(w.exam)===settings.book&&w.src==='課本'&&/^L\d+$/.test(w.lesson)).map(w=>w.lesson))];
+  return ls.length>1&&avail.every(l=>settings.lessons.has(l))?`${settings.book} 課本 L1–L9`:`${settings.book} 課本 ${ls.join('、')}`;
 }
 function pool(){
   let p=settings.kind==='exam'?WORDS.filter(w=>w.exam===settings.exam)
@@ -271,6 +274,7 @@ function pickMixed(p,n){
 
 function start(){
   mode='normal';qType=settings.type;
+  if(settings.kind==='exam'&&!settings.exam){$('setupErr').textContent='請先選擇範圍。';return}
   const p=pool();
   if(settings.type==='spell'&&p.length===0){$('setupErr').textContent='這個範圍還沒有附例句的單字。';return}
   if(settings.type!=='spell'&&p.length<4){$('setupErr').textContent='這個範圍的單字少於 4 個，沒辦法出選擇題。';return}
@@ -337,7 +341,7 @@ function restore(){
 
 function header(item){
   const w=item.w;
-  return `<span class="tag s-${esc(w.src||'')}">${esc(w.src||'')}</span>${item.retry?'<span class="tag retry">訂正</span>':''}`;
+  return item.retry?'<span class="tag retry">訂正</span>':'';
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
@@ -466,6 +470,7 @@ $('practiceE2C').onclick=()=>startReview('e2c');
 $('practiceC2E').onclick=()=>startReview('c2e');
 $('restoreBtn').onclick=restore;
 if(SHEET_URL)$('restoreBox').classList.remove('hide');
+$('quitBtn').onclick=()=>{if(!confirm('確定要離開嗎？這一輪不會計分，答錯的字會留在錯題區。'))return;postSheet();updateReviewBtn();show('setup')};
 $('backBtn').onclick=()=>{updateReviewBtn();show('setup')};
 $('clearBtn').onclick=()=>{const c=$('clearBtn');if(c.dataset.armed){setBank({});postSheet();showReview()}else{c.dataset.armed='1';c.textContent='確定要清空嗎？再按一次'}};
 chips($('typeChips'),TYPES,'type');
