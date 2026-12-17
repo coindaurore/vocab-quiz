@@ -79,7 +79,7 @@ h1{font-size:22px;font-weight:600;margin:4px 0 20px}
     <h1>單字測驗</h1>
   </div>
   <div class="card" id="idCard">
-    <p class="label step"><span class="num n-g">1</span>班級座號（選填）</p>
+    <p class="label step"><span class="num n-g">1</span>班級座號（選填，填了才能備份錯題）</p>
     <div style="display:flex;gap:8px">
       <input id="clsIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="班級 101" class="inp">
       <input id="seatIn" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="座號 5" class="inp">
@@ -110,6 +110,10 @@ h1{font-size:22px;font-weight:600;margin:4px 0 20px}
   </div>
   <button class="btn" id="practiceBtn">練習錯題</button>
   <p class="err" id="reviewErr"></p>
+  <div id="restoreBox" class="hide" style="margin:6px 0 10px">
+    <button class="btn ghost" id="restoreBtn">找回我的錯題（換手機、清除資料後用）</button>
+    <p id="restoreMsg" style="font-size:14px;margin:8px 0 0;text-align:center"></p>
+  </div>
   <button class="btn ghost" id="backBtn">回到選單</button>
   <button class="btn ghost" id="clearBtn" style="margin-top:24px;color:var(--bad)">清空錯題區</button>
 </section>
@@ -140,7 +144,7 @@ h1{font-size:22px;font-weight:600;margin:4px 0 20px}
 const NUM={'1':'一','2':'二','3':'三'};
 const examName=v=>v==='all'?'全部':v.replace(/^(B\d+)-(\d)$/,(m,b,n)=>`${b}第${NUM[n]||n}次段考`);
 const TYPES=[{v:'e2c',t:'英→中 選擇'},{v:'c2e',t:'中→英 選擇'},{v:'spell',t:'例句拼字'}];
-const SHEET_URL='';
+const SHEET_URL='https://script.google.com/macros/s/AKfycbwISTqol_nMz_8aupP5VoZggRTcfhTomHBN6j6kDr9_fVgG9McHuO5wtwtus9gZpDIL/exec';
 const QUIZ_SIZE=10;
 const ROWS=['qwertyuiop','asdfghjkl','zxcvbnm'];
 let WORDS=[],settings={exam:'',type:'e2c',parts:new Set()},mode='normal';
@@ -254,7 +258,7 @@ function show(id){['setup','quiz','result','review'].forEach(s=>$(s).classList.t
 
 function showReview(){
   const list=bankWords().sort((a,b)=>b.n-a.n),ul=$('reviewList');
-  ul.innerHTML='';$('reviewErr').textContent='';
+  ul.innerHTML='';$('reviewErr').textContent='';$('restoreMsg').textContent='';
   const tn=TYPES.find(t=>t.v===settings.type).t;
   $('practiceBtn').textContent=`練習錯題（${tn}）`;
   if(!list.length){ul.innerHTML='<li>目前沒有錯題。</li>'}
@@ -265,13 +269,34 @@ function showReview(){
 }
 
 function saveId(){store('vocabQuizId',{cls:$('clsIn').value.trim(),seat:$('seatIn').value.trim()})}
-function sendResult(){
-  const id=store('vocabQuizId')||{};
-  if(!SHEET_URL||!id.cls||!id.seat)return;
-  const data={cls:id.cls,seat:id.seat,mode:mode==='review'?'錯題練習':'一般測驗',
-    range:mode==='review'?'錯題區':rangeName(),type:TYPES.find(t=>t.v===settings.type).t,
-    score:`${correct}/${firstTotal}`,wrong:[...wrongSet.values()].map(w=>`${w.en}(${w.zh})`).join('; ')};
+function myId(){const id=store('vocabQuizId')||{};return id.cls&&id.seat?id:null}
+function postSheet(log){
+  const id=myId();if(!SHEET_URL||!id)return;
+  const b=getBank(),ws=bankWords().sort((x,y)=>y.n-x.n);
+  const data={cls:id.cls,seat:id.seat,bank:b,bankCount:Object.keys(b).length,
+    bankText:ws.map(x=>`${x.w.en}(${x.w.zh})×${x.n}`).join('; ')};
+  if(log)data.log=log;
   fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)}).catch(()=>{});
+}
+function sendResult(){
+  postSheet({mode:mode==='review'?'錯題練習':'一般測驗',
+    range:mode==='review'?'錯題區':rangeName(),type:TYPES.find(t=>t.v===settings.type).t,
+    score:`${correct}/${firstTotal}`,wrong:[...wrongSet.values()].map(w=>`${w.en}(${w.zh})`).join('; ')});
+}
+function restore(){
+  const msg=$('restoreMsg');msg.style.color='var(--muted)';
+  const id=myId();
+  if(!id){msg.style.color='var(--bad)';msg.textContent='請先回選單填好班級和座號。';return}
+  msg.textContent='找回中⋯';
+  fetch(`${SHEET_URL}?cls=${encodeURIComponent(id.cls)}&seat=${encodeURIComponent(id.seat)}&t=${Date.now()}`)
+    .then(r=>r.json()).then(d=>{
+      if(!d.bank||!Object.keys(d.bank).length){msg.style.color='var(--bad)';msg.textContent=`雲端沒有 ${id.cls} 班 ${id.seat} 號的錯題紀錄。`;return}
+      const b=getBank();let added=0;
+      Object.entries(d.bank).forEach(([k,v])=>{if(!b[k]){b[k]=v;added++}else b[k]={n:Math.max(b[k].n,v.n||0),t:Math.max(b[k].t,v.t||0)}});
+      setBank(b);postSheet();showReview();
+      $('restoreMsg').style.color='var(--ok)';
+      $('restoreMsg').textContent=added?`找回了 ${added} 個錯題！`:'錯題區已經是最新的，沒有要補回的字。';
+    }).catch(()=>{msg.style.color='var(--bad)';msg.textContent='連不上雲端，請確認有網路後再試一次。'});
 }
 
 function header(item){
@@ -396,15 +421,17 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Enter'){if(answered){const n=$('nextBtn');if(n)n.click()}else submitSpell(queue[idx])}
 });
 
-['clsIn','seatIn'].forEach(id=>$(id).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')}));
-$('seatIn').addEventListener('change',e=>{if(e.target.value)e.target.value=String(parseInt(e.target.value,10))});
+['clsIn','seatIn'].forEach(id=>$(id).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');saveId()}));
+$('seatIn').addEventListener('change',e=>{if(e.target.value)e.target.value=String(parseInt(e.target.value,10));saveId()});
 $('startBtn').onclick=start;
 $('againBtn').onclick=()=>{if(mode==='review'){showReview();startReview()}else start()};
 $('menuBtn').onclick=()=>{updateReviewBtn();show('setup')};
 $('reviewBtn').onclick=showReview;
 $('practiceBtn').onclick=startReview;
+$('restoreBtn').onclick=restore;
+if(SHEET_URL)$('restoreBox').classList.remove('hide');
 $('backBtn').onclick=()=>{updateReviewBtn();show('setup')};
-$('clearBtn').onclick=()=>{const c=$('clearBtn');if(c.dataset.armed){setBank({});showReview()}else{c.dataset.armed='1';c.textContent='確定要清空嗎？再按一次'}};
+$('clearBtn').onclick=()=>{const c=$('clearBtn');if(c.dataset.armed){setBank({});postSheet();showReview()}else{c.dataset.armed='1';c.textContent='確定要清空嗎？再按一次'}};
 chips($('typeChips'),TYPES,'type');
 {const id=store('vocabQuizId')||{};$('clsIn').value=id.cls||'';$('seatIn').value=id.seat||''}
 
