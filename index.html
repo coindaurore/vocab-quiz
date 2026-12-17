@@ -79,7 +79,8 @@ h1{font-size:22px;font-weight:600;margin:4px 0 20px}
     <h1>單字測驗</h1>
   </div>
   <div class="card" id="idCard">
-    <p class="label step"><span class="num n-g">1</span>班級座號（選填，填了才能備份錯題）</p>
+    <p class="label step"><span class="num n-g">1</span>班級座號（選填）</p>
+    <p class="label" style="margin-top:-2px">填了就會自動備份錯題，換手機或清除瀏覽資料也不怕進度消失。</p>
     <div style="display:flex;gap:8px">
       <input id="clsIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="班級 101" class="inp">
       <input id="seatIn" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="座號 5" class="inp">
@@ -389,7 +390,6 @@ function finish(item,ok,msg,isHtml){
   if(!item.retry){if(ok)bankRemove(item.w);else bankAdd(item.w)}
   if(!ok){
     wrongSet.set(item.w.en+'|'+item.w.zh,item.w);
-    if(!item.retry)queue.push({w:item.w,retry:true});
   }
   $('scoreText').textContent=`答對 ${correct}`;
   const last=idx===queue.length-1;
