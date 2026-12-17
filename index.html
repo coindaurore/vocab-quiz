@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>單字測驗</title>
+<style>
+:root{--bg:#f8f9fb;--card:#fff;--text:#202124;--muted:#5f6368;--line:#dadce0;--accent:#1a73e8;--accent-bg:#e8f0fe;--yellow:#fbbc05;--ok:#137333;--ok-bg:#e6f4ea;--bad:#c5221f;--bad-bg:#fce8e6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.6}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;font-weight:600;margin:4px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.label{font-size:14px;color:var(--muted);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:15px;color:var(--text);cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{display:block;width:100%;border:none;border-radius:12px;padding:14px;font-size:17px;font-weight:600;background:var(--accent);color:#fff;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn+.btn{margin-top:10px}
+.err{color:var(--bad);font-size:14px;margin:8px 0 0;min-height:20px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);margin-bottom:8px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:16px}
+.bar div{height:100%;background:var(--accent);transition:width .2s}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--accent-bg);color:var(--accent);margin-right:6px}
+.hero{position:relative;overflow:hidden;background:var(--accent);color:#fff;border-radius:18px;padding:22px 20px 20px;margin-bottom:14px}
+.hero h1{color:#fff;margin:6px 0;font-size:26px;position:relative}
+.hero p{margin:0;font-size:15px;opacity:.92;position:relative}
+.dot{position:absolute;border-radius:50%}
+.d1{width:90px;height:90px;background:#fbbc05;right:-22px;top:-28px}
+.d2{width:46px;height:46px;background:#ea4335;right:58px;bottom:-16px}
+.d3{width:26px;height:26px;background:#34a853;right:34px;top:52px}
+.step{display:flex;align-items:center;gap:8px;color:var(--text);font-weight:600;font-size:15px}
+.num{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+.n-g{background:#34a853}.n-b{background:#4285f4}.n-y{background:#fbbc05;color:#3c2f00}
+.btn.big{padding:16px;font-size:18px}
+.badge{display:inline-block;min-width:22px;padding:0 7px;border-radius:99px;background:#ea4335;color:#fff;font-size:13px;line-height:22px;margin-left:4px}
+.badge.zero{background:var(--line);color:var(--muted)}
+.tag.retry{background:#fef7e0;color:#b06000}
+.tag.s-雜誌{background:var(--bad-bg);color:var(--bad)}
+.tag.s-高頻{background:var(--ok-bg);color:var(--ok)}
+#qCard,#result .card:first-of-type{border-top:4px solid var(--yellow)}
+.q{font-size:28px;font-weight:600;margin:14px 0 4px;word-break:break-word}
+.qsub{color:var(--muted);font-size:15px;margin:0 0 6px}
+.sentence{font-size:19px;margin:12px 0 6px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:14px 16px;font-size:18px;color:var(--text);cursor:pointer}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.opt.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.slots{display:flex;justify-content:center;gap:5px;margin:18px 0 16px;flex-wrap:nowrap}
+.slot{flex:1 1 0;max-width:34px;min-width:0;height:44px;border-bottom:2px solid #9a968e;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600}
+.slot.fixed{border-bottom-color:transparent;color:var(--muted)}
+.slot.cur{border-bottom-color:var(--accent)}
+.kb .row{display:flex;justify-content:center;gap:5px;margin-bottom:7px}
+.key{flex:0 0 calc(10% - 5px);height:46px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:18px;color:var(--text);cursor:pointer;padding:0}
+.key:active{background:var(--accent-bg)}
+.kbtools{display:flex;gap:8px;margin-top:4px}
+.kbtools .btn{margin:0}
+.feedback{border-radius:12px;padding:12px 14px;margin-top:14px;font-size:16px}
+.feedback.ok{background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{background:var(--bad-bg);color:var(--bad)}
+.score{font-size:44px;font-weight:700;text-align:center;margin:6px 0 0}
+.wrong{list-style:none;padding:0;margin:0}
+.wrong li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.wrong li:last-child{border-bottom:none}
+.wrong .en{font-weight:600}
+.wrong .src{font-size:13px;color:var(--muted)}
+.hide{display:none}
+.inp{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;background:#fff;color:var(--text)}
+.cnt{font-size:13px;color:var(--bad);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="setup">
+  <div class="hero">
+    <span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span>
+    <h1>單字測驗</h1>
+  </div>
+  <div class="card" id="idCard">
+    <p class="label step"><span class="num n-g">1</span>班級座號（選填）</p>
+    <div style="display:flex;gap:8px">
+      <input id="clsIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="班級 101" class="inp">
+      <input id="seatIn" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="座號 5" class="inp">
+    </div>
+  </div>
+  <div class="card">
+    <p class="label step"><span class="num n-b">2</span>範圍</p>
+    <div class="chips" id="examChips"></div>
+    <div id="partBox" class="hide" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+      <p class="label">只練某幾課（可複選，不選就是整個段考）</p>
+      <div class="chips" id="partChips"></div>
+    </div>
+  </div>
+  <div class="card">
+    <p class="label step"><span class="num n-y">3</span>題型</p>
+    <div class="chips" id="typeChips"></div>
+  </div>
+  <button class="btn big" id="startBtn">開始測驗（10 題）→</button>
+  <button class="btn ghost" id="reviewBtn">錯題區</button>
+  <p class="err" id="setupErr"></p>
+</section>
+
+<section id="review" class="hide">
+  <h1>錯題區</h1>
+  <p class="qsub">答錯的字會留在這裡，之後只要再答對一次就會移出。</p>
+  <div class="card" id="reviewCard">
+    <ul class="wrong" id="reviewList"></ul>
+  </div>
+  <button class="btn" id="practiceBtn">練習錯題</button>
+  <p class="err" id="reviewErr"></p>
+  <button class="btn ghost" id="backBtn">回到選單</button>
+  <button class="btn ghost" id="clearBtn" style="margin-top:24px;color:var(--bad)">清空錯題區</button>
+</section>
+
+<section id="quiz" class="hide">
+  <div class="top"><span id="progressText"></span><span id="scoreText"></span></div>
+  <div class="bar"><div id="progressBar"></div></div>
+  <div class="card" id="qCard"></div>
+</section>
+
+<section id="result" class="hide">
+  <h1>測驗結果</h1>
+  <div class="card">
+    <p class="label" style="text-align:center" id="whoLine"></p>
+    <p class="label" style="text-align:center">答對（第一次作答）</p>
+    <p class="score" id="finalScore"></p>
+  </div>
+  <div class="card" id="wrongCard">
+    <p class="label">要再複習的字</p>
+    <ul class="wrong" id="wrongList"></ul>
+  </div>
+  <button class="btn" id="againBtn">同樣設定再做一次</button>
+  <button class="btn ghost" id="menuBtn">回到選單</button>
+</section>
+
+</div>
+<script>
+const NUM={'1':'一','2':'二','3':'三'};
+const examName=v=>v==='all'?'全部':v.replace(/^(B\d+)-(\d)$/,(m,b,n)=>`${b}第${NUM[n]||n}次段考`);
+const TYPES=[{v:'e2c',t:'英→中 選擇'},{v:'c2e',t:'中→英 選擇'},{v:'spell',t:'例句拼字'}];
+const SHEET_URL='';
+const QUIZ_SIZE=10;
+const ROWS=['qwertyuiop','asdfghjkl','zxcvbnm'];
+let WORDS=[],settings={exam:'',type:'e2c',parts:new Set()},mode='normal';
+let queue=[],idx=0,firstTotal=0,correct=0,wrongSet=new Map(),answered=false,typed=[];
+const $=id=>document.getElementById(id);
+
+const BANK_KEY='vocabQuizWrong';
+const wid=w=>[w.exam,w.en,w.pos,w.zh].join('|');
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function getBank(){return store(BANK_KEY)||{}}
+function setBank(b){store(BANK_KEY,b)}
+function bankAdd(w){const b=getBank(),k=wid(w);b[k]={n:(b[k]?b[k].n:0)+1,t:Date.now()};setBank(b)}
+function bankRemove(w){const b=getBank(),k=wid(w);if(b[k]){delete b[k];setBank(b)}}
+function bankWords(){const b=getBank();return WORDS.filter(w=>b[wid(w)]).map(w=>({w,n:b[wid(w)].n}))}
+function updateReviewBtn(){const n=bankWords().length;$('reviewBtn').innerHTML=`錯題區 <span class="badge${n?'':' zero'}">${n}</span>`}
+
+function parseCSV(t){
+  t=t.replace(/^﻿/,'');
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(f);f=''}
+    else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}
+    else if(c!=='\r')f+=c;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()!==''));
+}
+function examKey(s){
+  s=String(s).toUpperCase();
+  const b=s.match(/B\s*(\d+)/),m=s.replace(/B\s*\d+/,'').match(/[1-3一二三]/);
+  if(!m)return '';
+  return 'B'+(b?b[1]:'1')+'-'+({'一':'1','二':'2','三':'3'}[m[0]]||m[0]);
+}
+function spells(sen,ans,en){
+  const ss=sen.split(/\r?\n/),aa=ans.split(/\r?\n/);
+  return ss.map((s,i)=>({s:s.trim(),a:(aa[i]||'').trim()||(ss.length===1&&ans.trim())||en})).filter(x=>x.s.includes('___'));
+}
+function loadWords(text){
+  const rows=parseCSV(text);const head=rows.shift().map(h=>h.trim());
+  const col=n=>head.indexOf(n);
+  const c={exam:col('段考'),src:col('來源'),lesson:col('課次'),en:col('英文'),zh:col('中文'),pos:col('詞性'),sen:col('例句'),ans:col('填空答案')};
+  const g=(r,k)=>c[k]>=0&&r[c[k]]!==undefined?r[c[k]].trim():'';
+  return rows.map(r=>({exam:examKey(g(r,'exam')),src:g(r,'src'),lesson:g(r,'lesson'),en:g(r,'en'),zh:g(r,'zh'),pos:g(r,'pos'),sen:g(r,'sen'),spells:spells(g(r,'sen'),g(r,'ans'),g(r,'en'))}))
+    .filter(w=>w.exam&&w.en&&w.zh);
+}
+
+function chips(el,list,key){
+  el.innerHTML='';
+  list.forEach(o=>{
+    const b=document.createElement('button');b.className='chip'+(settings[key]===o.v?' on':'');b.textContent=o.t;
+    b.onclick=()=>{settings[key]=o.v;chips(el,list,key);$('setupErr').textContent='';if(key==='exam'){settings.parts=new Set();renderParts()}};
+    el.appendChild(b);
+  });
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const partOf=w=>w.src==='課本'&&w.lesson?w.lesson:w.src;
+function renderParts(){
+  const box=$('partBox'),el=$('partChips');
+  if(settings.exam==='all'){box.classList.add('hide');return}
+  const ws=WORDS.filter(w=>w.exam===settings.exam);
+  const ls=[...new Set(ws.filter(w=>w.src==='課本'&&w.lesson).map(w=>w.lesson))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const list=ls;
+  box.classList.toggle('hide',list.length<2);
+  el.innerHTML='';
+  const all=document.createElement('button');all.className='chip'+(settings.parts.size?'':' on');all.textContent='整個段考';
+  all.onclick=()=>{settings.parts=new Set();renderParts()};el.appendChild(all);
+  list.forEach(v=>{const b=document.createElement('button');b.className='chip'+(settings.parts.has(v)?' on':'');b.textContent=v;
+    b.onclick=()=>{settings.parts.has(v)?settings.parts.delete(v):settings.parts.add(v);if(settings.parts.size===list.length)settings.parts=new Set();$('setupErr').textContent='';renderParts()};el.appendChild(b)});
+}
+function rangeName(){return examName(settings.exam)+(settings.parts.size?' '+[...settings.parts].join('、'):'')}
+function pool(){
+  let p=WORDS.filter(w=>settings.exam==='all'||w.exam===settings.exam);
+  if(settings.exam!=='all'&&settings.parts.size)p=p.filter(w=>settings.parts.has(partOf(w)));
+  if(settings.type==='spell')p=p.filter(w=>w.spells.length);
+  return p;
+}
+function pickMixed(p,n){
+  const groups={};p.forEach(w=>{(groups[w.src||'其他']=groups[w.src||'其他']||[]).push(w)});
+  const lists=shuffle(Object.values(groups).map(shuffle));const out=[];
+  while(out.length<n&&lists.some(l=>l.length)){for(const l of lists){if(l.length&&out.length<n)out.push(l.pop())}}
+  return shuffle(out);
+}
+
+function start(){
+  mode='normal';
+  const p=pool();
+  if(settings.type==='spell'&&p.length===0){$('setupErr').textContent='這個範圍還沒有附例句的單字。';return}
+  if(settings.type!=='spell'&&p.length<4){$('setupErr').textContent='這個範圍的單字少於 4 個，沒辦法出選擇題。';return}
+  saveId();
+  begin(pickMixed(p,QUIZ_SIZE));
+}
+function startReview(){
+  mode='review';
+  let list=bankWords();
+  if(settings.type==='spell')list=list.filter(x=>x.w.spells.length);
+  if(!list.length){$('reviewErr').textContent=settings.type==='spell'?'錯題裡沒有附例句的字，請回選單換成選擇題。':'目前沒有錯題。';return}
+  list=shuffle(list).sort((a,b)=>b.n-a.n).slice(0,QUIZ_SIZE);
+  saveId();
+  begin(shuffle(list.map(x=>x.w)));
+}
+function who(){const id=store('vocabQuizId')||{};return id.cls&&id.seat?`${id.cls} 班 ${id.seat} 號`:(id.cls||id.seat?`${id.cls||''}${id.cls?' 班':''} ${id.seat?id.seat+' 號':''}`.trim():'')}
+function begin(picked){
+  queue=picked.map(w=>({w,retry:false}));firstTotal=picked.length;
+  idx=0;correct=0;wrongSet=new Map();
+  show('quiz');render();
+}
+function show(id){['setup','quiz','result','review'].forEach(s=>$(s).classList.toggle('hide',s!==id));window.scrollTo(0,0)}
+
+function showReview(){
+  const list=bankWords().sort((a,b)=>b.n-a.n),ul=$('reviewList');
+  ul.innerHTML='';$('reviewErr').textContent='';
+  const tn=TYPES.find(t=>t.v===settings.type).t;
+  $('practiceBtn').textContent=`練習錯題（${tn}）`;
+  if(!list.length){ul.innerHTML='<li>目前沒有錯題。</li>'}
+  list.forEach(({w,n})=>{const li=document.createElement('li');li.innerHTML=`<span><span class="en">${esc(w.en)}</span> ${esc(meaning(w))}<br><span class="src">${esc(examName(w.exam))} · ${esc(w.src==='課本'&&w.lesson?w.lesson:w.src)}</span></span><span class="cnt">錯 ${n} 次</span>`;ul.appendChild(li)});
+  $('clearBtn').textContent='清空錯題區';$('clearBtn').dataset.armed='';
+  $('clearBtn').classList.toggle('hide',!list.length);
+  show('review');
+}
+
+function saveId(){store('vocabQuizId',{cls:$('clsIn').value.trim(),seat:$('seatIn').value.trim()})}
+function sendResult(){
+  const id=store('vocabQuizId')||{};
+  if(!SHEET_URL||!id.cls||!id.seat)return;
+  const data={cls:id.cls,seat:id.seat,mode:mode==='review'?'錯題練習':'一般測驗',
+    range:mode==='review'?'錯題區':rangeName(),type:TYPES.find(t=>t.v===settings.type).t,
+    score:`${correct}/${firstTotal}`,wrong:[...wrongSet.values()].map(w=>`${w.en}(${w.zh})`).join('; ')};
+  fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)}).catch(()=>{});
+}
+
+function header(item){
+  const w=item.w;
+  return `<span class="tag s-${esc(w.src||'')}">${esc(w.src||'')}</span>${item.retry?'<span class="tag retry">訂正</span>':''}`;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function render(){
+  answered=false;
+  const item=queue[idx],w=item.w;
+  $('progressText').textContent=(who()?who()+'　':'')+`${Math.min(idx+1,queue.length)} / ${queue.length}`;
+  $('scoreText').textContent=`答對 ${correct}`;
+  $('progressBar').style.width=(idx/queue.length*100)+'%';
+  if(settings.type==='spell')renderSpell(item);else renderMC(item);
+}
+
+const meaning=w=>/^[a-z]+\.\s/.test(w.zh)||!w.pos?w.zh:w.pos+' '+w.zh;
+const posKey=w=>(w.pos||'').split('/')[0];
+function distractors(w,label){
+  const p=WORDS.filter(x=>x.exam===w.exam&&x.en.toLowerCase()!==w.en.toLowerCase()&&x.zh!==w.zh);
+  const pk=posKey(w),same=shuffle(p.filter(x=>pk&&posKey(x)===pk)),other=shuffle(p.filter(x=>!(pk&&posKey(x)===pk)));
+  const out=[],seen=new Set([label(w)]);
+  const rest=shuffle(WORDS.filter(x=>x.exam!==w.exam&&x.en.toLowerCase()!==w.en.toLowerCase()&&x.zh!==w.zh));
+  for(const x of same.concat(other,rest)){const v=label(x);if(!seen.has(v)){seen.add(v);out.push(x)}if(out.length===3)break}
+  return out;
+}
+function renderMC(item){
+  const w=item.w,e2c=settings.type==='e2c';
+  const label=e2c?meaning:(x=>x.en),ans=label(w);
+  const byLabel=new Map();[w].concat(distractors(w,label)).forEach(x=>byLabel.set(label(x),x));
+  const opts=shuffle([...byLabel.keys()]);
+  $('qCard').innerHTML=header(item)+
+    `<p class="q">${esc(e2c?w.en:meaning(w))}</p><div class="opts" id="opts"></div><div id="fb"></div>`;
+  opts.forEach(o=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=o;
+    b.onclick=()=>{
+      if(answered)return;answered=true;
+      const ok=o===ans;
+      [...$('opts').children].forEach(x=>{if(x.textContent===ans)x.classList.add('ok');else if(x===b)x.classList.add('bad')});
+      let msg='答對了';
+      if(!ok){const x=byLabel.get(o);msg=`正確答案：${esc(ans)}<br>你選的${e2c?`「${esc(o)}」是 <b>${esc(x.en)}</b>`:` <b>${esc(o)}</b> 是「${esc(meaning(x))}」`}`}
+      finish(item,ok,msg,true);
+    };
+    $('opts').appendChild(b);
+  });
+}
+
+function renderSpell(item){
+  const w=item.w;typed=[];
+  item.sp=w.spells[Math.floor(Math.random()*w.spells.length)];
+  const parts=item.sp.s.split('___');
+  $('qCard').innerHTML=header(item)+
+    `<p class="sentence">${parts.map(esc).join('<b>______</b>')}</p>`+
+    `<p class="qsub">${esc(meaning(w))}</p><div class="slots" id="slots"></div>`+
+    `<div class="kb" id="kb"></div><div class="kbtools"><button class="btn ghost" id="delBtn">退格</button><button class="btn" id="subBtn">送出</button></div><p class="err" id="spellErr"></p><div id="fb"></div>`;
+  ROWS.forEach(r=>{
+    const row=document.createElement('div');row.className='row';
+    [...r].forEach(ch=>{const k=document.createElement('button');k.className='key';k.textContent=ch;k.onclick=()=>typeKey(ch);row.appendChild(k)});
+    $('kb').appendChild(row);
+  });
+  $('delBtn').onclick=delKey;
+  $('subBtn').onclick=()=>submitSpell(item);
+  drawSlots();
+}
+function letterCount(){return [...queue[idx].sp.a.toLowerCase()].filter(c=>/[a-z]/.test(c)).length}
+function drawSlots(){
+  const ans=queue[idx].sp.a.toLowerCase();let li=0;const el=$('slots');el.innerHTML='';
+  [...ans].forEach(c=>{
+    const d=document.createElement('div');
+    if(/[a-z]/.test(c)){d.className='slot'+(li===typed.length?' cur':'');d.textContent=typed[li]||'';li++}
+    else{d.className='slot fixed';d.textContent=c===' '?'':c}
+    el.appendChild(d);
+  });
+}
+function typeKey(ch){if(answered||settings.type!=='spell')return;if(typed.length<letterCount()){typed.push(ch);$('spellErr').textContent='';drawSlots()}}
+function delKey(){if(answered)return;typed.pop();$('spellErr').textContent='';drawSlots()}
+function submitSpell(item){
+  if(answered)return;
+  if(typed.length<letterCount()){$('spellErr').textContent='還有空格沒填完。';return}
+  answered=true;
+  const target=item.sp.a.toLowerCase().replace(/[^a-z]/g,'');
+  const ok=typed.join('')===target;
+  finish(item,ok,ok?'答對了':`正確拼法：${item.sp.a}`);
+}
+
+function finish(item,ok,msg,isHtml){
+  if(!isHtml)msg=esc(msg);
+  if(!item.retry&&ok)correct++;
+  if(!item.retry){if(ok)bankRemove(item.w);else bankAdd(item.w)}
+  if(!ok){
+    wrongSet.set(item.w.en+'|'+item.w.zh,item.w);
+    if(!item.retry)queue.push({w:item.w,retry:true});
+  }
+  $('scoreText').textContent=`答對 ${correct}`;
+  const last=idx===queue.length-1;
+  $('fb').innerHTML=`<div class="feedback ${ok?'ok':'bad'}">${msg}</div><button class="btn" id="nextBtn" style="margin-top:12px">${last?'看結果':'下一題'}</button>`;
+  $('nextBtn').onclick=next;
+  if(settings.type==='spell'){$('delBtn').disabled=true;$('subBtn').disabled=true}
+}
+function next(){idx++;if(idx>=queue.length)showResult();else render()}
+
+function showResult(){
+  $('finalScore').textContent=`${correct} / ${firstTotal}`;
+  $('whoLine').textContent=who();$('whoLine').classList.toggle('hide',!who());
+  const list=$('wrongList');list.innerHTML='';
+  if(wrongSet.size===0){$('wrongCard').classList.add('hide')}
+  else{
+    $('wrongCard').classList.remove('hide');
+    wrongSet.forEach(w=>{const li=document.createElement('li');li.innerHTML=`<span><span class="en">${esc(w.en)}</span><br><span class="src">${esc(w.src)}</span></span><span style="text-align:right">${esc(meaning(w))}</span>`;list.appendChild(li)});
+  }
+  $('wrongCard').querySelector('.label').textContent=wrongSet.size?'這些字已加進錯題區':'';
+  $('againBtn').textContent=mode==='review'?'再練一次錯題':'同樣設定再做一次';
+  sendResult();updateReviewBtn();
+  show('result');
+}
+
+document.addEventListener('keydown',e=>{
+  if($('quiz').classList.contains('hide')||settings.type!=='spell')return;
+  if(/^[a-zA-Z]$/.test(e.key))typeKey(e.key.toLowerCase());
+  else if(e.key==='Backspace'){e.preventDefault();delKey()}
+  else if(e.key==='Enter'){if(answered){const n=$('nextBtn');if(n)n.click()}else submitSpell(queue[idx])}
+});
+
+['clsIn','seatIn'].forEach(id=>$(id).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'')}));
+$('seatIn').addEventListener('change',e=>{if(e.target.value)e.target.value=String(parseInt(e.target.value,10))});
+$('startBtn').onclick=start;
+$('againBtn').onclick=()=>{if(mode==='review'){showReview();startReview()}else start()};
+$('menuBtn').onclick=()=>{updateReviewBtn();show('setup')};
+$('reviewBtn').onclick=showReview;
+$('practiceBtn').onclick=startReview;
+$('backBtn').onclick=()=>{updateReviewBtn();show('setup')};
+$('clearBtn').onclick=()=>{const c=$('clearBtn');if(c.dataset.armed){setBank({});showReview()}else{c.dataset.armed='1';c.textContent='確定要清空嗎？再按一次'}};
+chips($('typeChips'),TYPES,'type');
+{const id=store('vocabQuizId')||{};$('clsIn').value=id.cls||'';$('seatIn').value=id.seat||''}
+
+fetch('words.csv?v='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{WORDS=loadWords(t);updateReviewBtn();
+  const have=[...new Set(WORDS.map(w=>w.exam))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const shown=have.map(v=>({v,t:examName(v)}));if(have.length>1)shown.push({v:'all',t:'全部'});
+  if(!shown.some(e=>e.v===settings.exam))settings.exam=shown[0].v;
+  chips($('examChips'),shown,'exam');renderParts()})
+  .catch(()=>{$('setupErr').textContent='讀不到題庫 words.csv，請確認它和這個網頁放在同一個資料夾。';$('startBtn').disabled=true});
+</script>
+</body>
+</html>
