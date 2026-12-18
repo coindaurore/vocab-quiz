@@ -69,6 +69,11 @@ h1{font-size:22px;font-weight:700;margin:4px 0 20px;color:var(--teal-t)}
 .inp{flex:1;min-width:0;border:2px solid var(--line);border-radius:14px;padding:10px 12px;font-size:16px;background:#fff;color:var(--text)}
 .inp:focus{outline:none;border-color:var(--teal)}
 .cnt{font-size:13px;color:var(--pink-t);white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(30,40,44,.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50}
+.modal.hide{display:none}
+.modal-box{background:var(--card);border-radius:22px;padding:24px 20px 18px;width:100%;max-width:320px;text-align:center}
+.modal-box p{margin:0 0 20px;font-size:18px;font-weight:700;color:var(--text)}
+.modal-row{display:flex;gap:10px}.modal-row .btn{margin:0}
 .quit-btn{margin-left:8px;border:none;background:#E4E8E8;color:#4a5a5c;font:inherit;font-size:.85em;cursor:pointer;padding:4px 10px;border-radius:10px}.quit-btn:hover{background:#D6DCDC}
 </style>
 </head>
@@ -155,6 +160,12 @@ h1{font-size:22px;font-weight:700;margin:4px 0 20px;color:var(--teal-t)}
   <button class="btn ghost" id="menuBtn">回到選單</button>
 </section>
 
+</div>
+<div class="modal hide" id="quitModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <p>確定要離開嗎？</p>
+    <div class="modal-row"><button class="btn ghost" id="quitNo" type="button">取消</button><button class="btn" id="quitYes" type="button">離開</button></div>
+  </div>
 </div>
 <script>
 const NUM={'1':'一','2':'二','3':'三'};
@@ -454,6 +465,7 @@ function showResult(){
 }
 
 document.addEventListener('keydown',e=>{
+  if(!$('quitModal').classList.contains('hide')){if(e.key==='Escape')$('quitModal').classList.add('hide');return}
   if($('quiz').classList.contains('hide')||qType!=='spell')return;
   if(/^[a-zA-Z]$/.test(e.key))typeKey(e.key.toLowerCase());
   else if(e.key==='Backspace'){e.preventDefault();delKey()}
@@ -470,7 +482,10 @@ $('practiceE2C').onclick=()=>startReview('e2c');
 $('practiceC2E').onclick=()=>startReview('c2e');
 $('restoreBtn').onclick=restore;
 if(SHEET_URL)$('restoreBox').classList.remove('hide');
-$('quitBtn').onclick=()=>{if(!confirm('確定要離開嗎？這一輪不會計分，答錯的字會留在錯題區。'))return;postSheet();updateReviewBtn();show('setup')};
+$('quitBtn').onclick=()=>{$('quitModal').classList.remove('hide')};
+$('quitNo').onclick=()=>{$('quitModal').classList.add('hide')};
+$('quitModal').onclick=e=>{if(e.target.id==='quitModal')$('quitModal').classList.add('hide')};
+$('quitYes').onclick=()=>{$('quitModal').classList.add('hide');postSheet();updateReviewBtn();show('setup')};
 $('backBtn').onclick=()=>{updateReviewBtn();show('setup')};
 $('clearBtn').onclick=()=>{const c=$('clearBtn');if(c.dataset.armed){setBank({});postSheet();showReview()}else{c.dataset.armed='1';c.textContent='確定要清空嗎？再按一次'}};
 chips($('typeChips'),TYPES,'type');
